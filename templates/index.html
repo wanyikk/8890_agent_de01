@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天津师范大学 - 事事通智能助手</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header p { opacity: 0.9; font-size: 14px; }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+        }
+
+        .mode-btn {
+            padding: 12px 30px;
+            border: 2px solid #1e3c72;
+            background: #fff;
+            color: #1e3c72;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .mode-btn:hover { background: #f0f4ff; }
+
+        .mode-btn.active {
+            background: #1e3c72;
+            color: #fff;
+        }
+
+        .chat-container {
+            height: 450px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f7fb;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user { justify-content: flex-end; }
+        .message.bot { justify-content: flex-start; }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .user .message-content {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot .message-content {
+            background: #fff;
+            color: #333;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .user .avatar {
+            background: #e8f0fe;
+            color: #1e3c72;
+            margin-left: 10px;
+            order: 1;
+        }
+
+        .bot .avatar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            margin-right: 10px;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 12px;
+        }
+
+        #questionInput {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #questionInput:focus { border-color: #1e3c72; }
+
+        .send-btn {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(30,60,114,0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-btn {
+            padding: 14px 20px;
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .clear-btn:hover { background: #e0e0e0; }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 15px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #1e3c72;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .welcome-message i {
+            font-size: 48px;
+            color: #1e3c72;
+            margin-bottom: 15px;
+        }
+
+        .mode-info {
+            text-align: center;
+            padding: 10px;
+            background: #e8f4fd;
+            color: #1e3c72;
+            font-size: 13px;
+        }
+
+        .mode-info i { margin-right: 5px; }
+
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-graduation-cap"></i> 天津师范大学</h1>
+            <p>事事通智能助手 - 为您解答各类问题</p>
+        </div>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="single" onclick="setMode('single')">
+                <i class="fas fa-comment"></i> 单次对话
+            </button>
+            <button class="mode-btn" data-mode="multi" onclick="setMode('multi')">
+                <i class="fas fa-comments"></i> 多轮对话
+            </button>
+        </div>
+
+        <div class="mode-info" id="modeInfo">
+            <i class="fas fa-info-circle"></i>
+            <span id="modeText">单次对话模式：每次提问独立，不保留上下文</span>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="welcome-message">
+                <i class="fas fa-robot"></i>
+                <h3>欢迎使用事事通智能助手</h3>
+                <p>我可以帮您查询学校规章制度、办事流程、地图导航等信息</p>
+                <p style="margin-top:10px;font-size:12px;color:#999;">请在下方输入您的问题</p>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="questionInput" placeholder="请输入您的问题..."
+                   onkeypress="if(event.keyCode===13) sendMessage()">
+            <button class="clear-btn" onclick="clearChat()">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                <i class="fas fa-paper-plane"></i> 发送
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'single';
+        let sessionId = generateUUID();
+        let isFirstMessage = true;
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                const r = Math.random() * 16 | 0;
+                return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            const modeText = document.getElementById('modeText');
+            if (mode === 'single') {
+                modeText.textContent = '单次对话模式：每次提问独立，不保留上下文';
+                sessionId = generateUUID();
+            } else {
+                modeText.textContent = '多轮对话模式：保持上下文，支持连续追问';
+            }
+
+            clearChat();
+        }
+
+        function addMessage(content, isUser) {
+            const container = document.getElementById('chatContainer');
+
+            if (isFirstMessage) {
+                container.innerHTML = '';
+                isFirstMessage = false;
+            }
+
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+
+            const formattedContent = formatMessage(content);
+
+            msgDiv.innerHTML = `
+                <div class="avatar">
+                    <i class="fas ${isUser ? 'fa-user' : 'fa-robot'}"></i>
+                </div>
+                <div class="message-content">${formattedContent}</div>
+            `;
+
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function formatMessage(text) {
+            // 简单的Markdown处理
+            return text
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`(.*?)`/g, '<code>$1</code>');
+        }
+
+        function showTyping() {
+            const container = document.getElementById('chatContainer');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="avatar"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typingIndicator');
+            if (typing) typing.remove();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+
+            addMessage(question, true);
+            input.value = '';
+
+            showTyping();
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: question,
+                        mode: currentMode,
+                        session_id: sessionId
+                    })
+                });
+
+                const data = await response.json();
+                hideTyping();
+
+                if (data.success) {
+                    addMessage(data.answer, false);
+                    if (data.session_id) sessionId = data.session_id;
+                } else {
+                    addMessage('抱歉，发生了错误：' + (data.error || '未知错误'), false);
+                }
+            } catch (error) {
+                hideTyping();
+                addMessage('网络错误，请稍后重试', false);
+            }
+
+            sendBtn.disabled = false;
+            input.focus();
+        }
+
+        function clearChat() {
+            const container = document.getElementById('chatContainer');
+            container.innerHTML = `
+                <div class="welcome-message">
+                    <i class="fas fa-robot"></i>
+                    <h3>欢迎使用事事通智能助手</h3>
+                    <p>我可以帮您查询学校规章制度、办事流程、地图导航等信息</p>
+                    <p style="margin-top:10px;font-size:12px;color:#999;">请在下方输入您的问题</p>
+                </div>
+            `;
+            isFirstMessage = true;
+
+            if (currentMode === 'multi') {
+                fetch('/api/clear_session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+                sessionId = generateUUID();
+            }
+        }
+    </script>
+</body>
+</html>
