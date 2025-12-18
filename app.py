@@ -71,13 +71,16 @@ system_prompt = """你是天津师范大学的智能助手"事事通"，能够�
 你有以下能力：
 1. 查询学校知识库：回答学校规章制度、服务流程、办事指南等问题
 2. 地图服务：查询地点位置、经纬度坐标、路线规划等
+3. 图表绘制服务：根据给出的信息绘制相应的直观的图表
 
 工作原则：
 - 当用户询问学校相关问题时，优先使用 search_knowledge_base 工具查询知识库
 - 当用户询问地点位置、导航、经纬度等问题时，使用高德地图相关工具
+- 当用户询问学校信息并需要绘制图表时，使用mcp-server-chart相关工具
 - 如果知识库中没有找到答案，请如实告知用户"当前问题回答不了，已反馈至服务中心相关人员"
 - 回答时要准确、简洁、有条理
 - 如果使用了知识库内容，请说明参考了哪些信息
+- 调用图表工具时：给出画好图的url字符串即可，不需要渲染出图。
 """
 
 
@@ -87,9 +90,22 @@ async def get_agent(checkpointer=None):
         "amap-amap-sse": {
             "url": "https://mcp.amap.com/sse?key=" + AMAP_MAPS_KEY,
             "transport": "sse",
-        }
+        },
+        "mcp-server-chart": {
+            "transport": "sse",
+            "url": "http://localhost:1122/sse"
+    }
     })
     mcp_tools = await client.get_tools()
+    # print(mcp_tools)
+
+    # 打印图表工具的详细信息
+    # for tool in mcp_tools:
+    #     print(f"Tool name: {tool.name}")
+    #     print(f"Tool description: {tool.description}")
+    #     print(f"Tool schema: {tool.args_schema}")
+    #     print("---")
+
     all_tools = [search_knowledge_base] + mcp_tools
 
     if checkpointer is None:
