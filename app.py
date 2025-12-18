@@ -149,7 +149,7 @@ async def multi_chat(question: str, session_id: str):
     return response["messages"][-1].content
 
 
-@app.route('/8890')
+@app.route("/8890")
 def index():
     return render_template('index.html')
 
@@ -195,4 +195,4 @@ def clear_session():
 
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=8000)
