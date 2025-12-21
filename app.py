@@ -12,7 +12,7 @@ from flask import Flask, render_template, request, jsonify, session
 from flask_cors import CORS
 import uuid
 
-from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader
+from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader, TextLoader
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.prebuilt import create_react_agent
@@ -26,6 +26,8 @@ app = Flask(__name__)
 app.secret_key = os.urandom(24)
 CORS(app)
 
+
+
 # 配置
 AMAP_MAPS_KEY = os.getenv("AMAP_MAPS_KEY")
 
@@ -36,22 +38,28 @@ llm = init_chat_model(
     temperature=0
 )
 
-# 向量嵌入模型
+# 初始化向量嵌入模型,HuggingFace 的 embedding 模型
 embedding_model = HuggingFaceEmbeddings(
     model_name=r"Y:\pythonProject\8890_agent_de01\model\BAAI\bge-large-zh-v1___5"
 )
 
-# 向量数据库
+
+# 2. 设置数据处理（加载、分块、存储、检索）
+file_dir = Path('knowledge')
+# 滑动窗口分块器，能够适当的切分，保证一个完整句子不被切断
+text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=100)
+# 创建 Chroma向量数据库
 vector_store = Chroma(
     embedding_function=embedding_model,
-    persist_directory="./chroma_v3"
+    persist_directory="./chroma_v5"
 )
+# 把向量库包装成检索器，每次返回最相关的 5 个片段
 retriever = vector_store.as_retriever(search_kwargs={"k": 5})
 
-# 存储多轮对话的checkpointer
+# 存储多轮对话的checkpointer容器,用字典按 session_id 存每个会话的记忆存储（LangGraph 的 InMemorySaver）
 multi_turn_checkpointers = {}
 
-
+# 检索增强上下文
 @tool
 def search_knowledge_base(query: str) -> str:
     """
@@ -66,7 +74,7 @@ def search_knowledge_base(query: str) -> str:
         result += f"【文档{i}】\n{doc.page_content}\n\n"
     return result
 
-
+# 系统提示词,决定了 Agent 的行为策略
 system_prompt = """你是天津师范大学的智能助手"事事通"，能够帮助师生解答各类问题。
 你有以下能力：
 1. 查询学校知识库：回答学校规章制度、服务流程、办事指南等问题
@@ -83,7 +91,7 @@ system_prompt = """你是天津师范大学的智能助手"事事通"，能够�
 - 调用图表工具时：给出画好图的url字符串即可，不需要渲染出图。
 """
 
-
+# 创建 MCP 工具 + ReAct Agent; 异步函数，创建 agent 实例。
 async def get_agent(checkpointer=None):
     """创建Agent实例"""
     client = MultiServerMCPClient({
@@ -94,7 +102,7 @@ async def get_agent(checkpointer=None):
         "mcp-server-chart": {
             "transport": "sse",
             "url": "http://localhost:1122/sse"
-    }
+        }
     })
     mcp_tools = await client.get_tools()
     # print(mcp_tools)
@@ -148,6 +156,29 @@ async def multi_chat(question: str, session_id: str):
     )
     return response["messages"][-1].content
 
+# 初始化向量数据库
+def init_knowledge_base():
+    pdf_knowledge = DirectoryLoader(
+        str(file_dir),
+        glob="**/*.pdf",
+        loader_cls=PyPDFLoader,
+        loader_kwargs={"encoding": "utf-8"}
+    ).load()  # 加载文档
+
+    # 新增TXT文件加载逻辑
+    txt_knowledge = DirectoryLoader(
+        str(file_dir),
+        glob="**/*.txt",
+        loader_cls=TextLoader,  # 使用TextLoader处理文本文件
+        loader_kwargs={"encoding": "utf-8"}
+    ).load()
+
+    pdf_knowledge = text_splitter.split_documents(pdf_knowledge)  # 切分文档
+    txt_knowledge = text_splitter.split_documents(txt_knowledge)
+    all_documents = pdf_knowledge + txt_knowledge
+
+    vector_store.add_documents(all_documents)  # 存储
+    print(f"知识库初始化完成，共加载 {len(pdf_knowledge)} 个文档块")
 
 @app.route("/8890")
 def index():
